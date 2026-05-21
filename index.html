@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CCTV Anti Maling — Arduino Project</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green: #00c27a;
+      --green-dim: #00a366;
+      --green-light: #e6fff5;
+      --green-glow: rgba(0,194,122,0.18);
+      --bg: #f7f9f8;
+      --white: #ffffff;
+      --gray-100: #f0f2f1;
+      --gray-200: #e0e4e2;
+      --gray-400: #9aa8a2;
+      --gray-600: #5a6b63;
+      --gray-800: #1e2922;
+      --black: #111714;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.07);
+      --shadow-lg: 0 12px 48px rgba(0,0,0,0.12);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--gray-800);
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+
+    /* ─── NAVBAR ─── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 5%; height: 64px;
+      background: rgba(247,249,248,0.85);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--gray-200);
+      transition: box-shadow .3s;
+    }
+    nav.scrolled { box-shadow: 0 2px 20px rgba(0,0,0,0.08); }
+
+    .nav-logo {
+      display: flex; align-items: center; gap: 10px;
+      font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.05rem;
+      color: var(--black); text-decoration: none;
+    }
+    .nav-logo .dot {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: var(--green);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .nav-logo .dot svg { width: 15px; height: 15px; fill: #fff; }
+
+    .nav-links { display: flex; gap: 32px; list-style: none; }
+    .nav-links a {
+      font-size: .875rem; font-weight: 500; color: var(--gray-600);
+      text-decoration: none; transition: color .2s;
+    }
+    .nav-links a:hover { color: var(--green); }
+
+    .nav-cta {
+      background: var(--green); color: #fff;
+      padding: 8px 20px; border-radius: 999px;
+      font-size: .875rem; font-weight: 600; text-decoration: none;
+      transition: background .2s, transform .15s;
+    }
+    .nav-cta:hover { background: var(--green-dim); transform: translateY(-1px); }
+
+    /* ─── HERO ─── */
+    #hero {
+      min-height: 100vh; display: flex; align-items: center;
+      padding: 100px 5% 60px;
+      position: relative; overflow: hidden;
+    }
+    #hero::before {
+      content: '';
+      position: absolute; top: -120px; right: -80px;
+      width: 500px; height: 500px; border-radius: 50%;
+      background: radial-gradient(circle, var(--green-glow) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-inner {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 60px; align-items: center;
+      max-width: 1100px; margin: 0 auto; width: 100%;
+    }
+
+    .hero-tag {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--green-light); color: var(--green-dim);
+      font-size: .78rem; font-weight: 600; letter-spacing: .06em;
+      text-transform: uppercase; padding: 6px 14px; border-radius: 999px;
+      margin-bottom: 24px; border: 1px solid rgba(0,194,122,0.2);
+    }
+    .hero-tag .pulse {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0%,100%{opacity:1;transform:scale(1);}
+      50%{opacity:.5;transform:scale(1.3);}
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif; font-weight: 800;
+      font-size: clamp(2.2rem, 4vw, 3.2rem); line-height: 1.15;
+      color: var(--black); margin-bottom: 20px;
+    }
+    h1 span { color: var(--green); }
+
+    .hero-desc {
+      color: var(--gray-600); font-size: 1.05rem; font-weight: 300;
+      max-width: 420px; margin-bottom: 36px;
+    }
+
+    .hero-btns { display: flex; gap: 14px; flex-wrap: wrap; }
+
+    .btn-primary {
+      background: var(--green); color: #fff;
+      padding: 13px 28px; border-radius: 999px;
+      font-size: .93rem; font-weight: 600; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 8px;
+      transition: background .2s, transform .15s, box-shadow .2s;
+      box-shadow: 0 4px 18px rgba(0,194,122,0.35);
+    }
+    .btn-primary:hover { background: var(--green-dim); transform: translateY(-2px); box-shadow: 0 8px 28px rgba(0,194,122,0.4); }
+
+    .btn-secondary {
+      background: var(--white); color: var(--gray-800);
+      padding: 13px 28px; border-radius: 999px;
+      font-size: .93rem; font-weight: 600; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 8px;
+      border: 1.5px solid var(--gray-200);
+      transition: border-color .2s, transform .15s;
+    }
+    .btn-secondary:hover { border-color: var(--green); transform: translateY(-2px); }
+
+    .hero-visual {
+      display: flex; justify-content: center; align-items: center;
+    }
+    .hero-card {
+      background: var(--white); border-radius: 24px;
+      padding: 36px; box-shadow: var(--shadow-lg);
+      position: relative; width: 100%; max-width: 380px;
+    }
+    .hero-card::before {
+      content: ''; position: absolute; inset: -2px;
+      border-radius: 26px; z-index: -1;
+      background: linear-gradient(135deg, var(--green) 0%, transparent 60%);
+      opacity: .15;
+    }
+    .arduino-svg {
+      width: 100%; height: 200px;
+    }
+    .status-badge {
+      position: absolute; top: 20px; right: 20px;
+      background: var(--green-light); border: 1px solid rgba(0,194,122,0.3);
+      color: var(--green-dim); font-size: .75rem; font-weight: 600;
+      padding: 4px 12px; border-radius: 999px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .hero-stats {
+      display: flex; gap: 24px; margin-top: 24px;
+      padding-top: 20px; border-top: 1px solid var(--gray-200);
+    }
+    .stat { text-align: center; }
+    .stat .num {
+      font-family: 'Syne', sans-serif; font-weight: 800;
+      font-size: 1.4rem; color: var(--black);
+    }
+    .stat .lbl { font-size: .75rem; color: var(--gray-400); font-weight: 400; }
+
+    /* ─── SECTION COMMON ─── */
+    section { padding: 80px 5%; }
+    .section-label {
+      font-size: .75rem; font-weight: 700; letter-spacing: .1em;
+      text-transform: uppercase; color: var(--green); margin-bottom: 12px;
+    }
+    h2 {
+      font-family: 'Syne', sans-serif; font-weight: 800;
+      font-size: clamp(1.6rem, 3vw, 2.4rem); color: var(--black);
+      margin-bottom: 14px; line-height: 1.2;
+    }
+    .sub { color: var(--gray-600); font-size: 1rem; font-weight: 300; max-width: 520px; }
+    .container { max-width: 1100px; margin: 0 auto; }
+
+    /* ─── TENTANG ─── */
+    #tentang { background: var(--white); }
+    .about-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 24px; margin-top: 48px;
+    }
+    .about-card {
+      background: var(--bg); border-radius: var(--radius);
+      padding: 28px; border: 1px solid var(--gray-200);
+      transition: border-color .2s, transform .2s, box-shadow .2s;
+    }
+    .about-card:hover {
+      border-color: var(--green); transform: translateY(-4px);
+      box-shadow: 0 8px 32px var(--green-glow);
+    }
+    .about-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: var(--green-light); display: flex; align-items: center;
+      justify-content: center; margin-bottom: 18px;
+    }
+    .about-icon svg { width: 22px; height: 22px; stroke: var(--green); fill: none; stroke-width: 2; }
+    .about-card h3 {
+      font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem;
+      color: var(--black); margin-bottom: 8px;
+    }
+    .about-card p { font-size: .88rem; color: var(--gray-600); line-height: 1.6; }
+
+    /* ─── KOMPONEN ─── */
+    #komponen { background: var(--bg); }
+    .comp-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr);
+      gap: 20px; margin-top: 48px;
+    }
+    .comp-card {
+      background: var(--white); border-radius: var(--radius);
+      padding: 22px 24px; border: 1px solid var(--gray-200);
+      display: flex; align-items: flex-start; gap: 18px;
+      transition: border-color .2s, transform .2s;
+    }
+    .comp-card:hover { border-color: var(--green); transform: translateY(-2px); }
+    .comp-icon-wrap {
+      width: 48px; height: 48px; border-radius: 12px;
+      background: var(--green-light); flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem;
+    }
+    .comp-card h4 {
+      font-family: 'Syne', sans-serif; font-weight: 700; font-size: .95rem;
+      color: var(--black); margin-bottom: 4px;
+    }
+    .comp-card p { font-size: .83rem; color: var(--gray-600); line-height: 1.5; }
+    .comp-badge {
+      margin-left: auto; flex-shrink: 0;
+      background: var(--green-light); color: var(--green-dim);
+      font-size: .7rem; font-weight: 700; padding: 3px 10px;
+      border-radius: 999px; align-self: flex-start;
+    }
+
+    /* ─── RANGKAIAN ─── */
+    #rangkaian { background: var(--white); }
+    .rangkaian-inner {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 60px; align-items: start; margin-top: 48px;
+    }
+    .circuit-diagram {
+      background: var(--bg); border-radius: var(--radius);
+      padding: 36px; border: 1.5px dashed var(--gray-200);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .pin-table { width: 100%; }
+    .pin-table-header {
+      font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem;
+      color: var(--black); margin-bottom: 20px;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      background: var(--gray-800); color: var(--white);
+      font-family: 'Syne', sans-serif; font-weight: 600; font-size: .78rem;
+      letter-spacing: .06em; text-transform: uppercase;
+      padding: 12px 16px; text-align: left;
+    }
+    thead th:first-child { border-radius: 10px 0 0 0; }
+    thead th:last-child { border-radius: 0 10px 0 0; }
+    tbody tr { border-bottom: 1px solid var(--gray-200); }
+    tbody tr:hover { background: var(--green-light); }
+    tbody td {
+      padding: 12px 16px; font-size: .88rem; color: var(--gray-700);
+    }
+    td code {
+      font-family: 'DM Mono', monospace; background: var(--gray-100);
+      padding: 2px 8px; border-radius: 6px; font-size: .82rem; color: var(--green-dim);
+    }
+
+    /* ─── CARA KERJA ─── */
+    #carakerja { background: var(--bg); }
+    .timeline {
+      margin-top: 48px; position: relative;
+      padding-left: 40px;
+      max-width: 600px;
+    }
+    .timeline::before {
+      content: ''; position: absolute; left: 15px; top: 0; bottom: 0;
+      width: 2px; background: linear-gradient(to bottom, var(--green) 0%, var(--gray-200) 100%);
+    }
+    .tl-item {
+      position: relative; margin-bottom: 36px;
+      opacity: 0; transform: translateX(-16px);
+      animation: fadeInLeft .5s forwards;
+    }
+    .tl-item:nth-child(1){animation-delay:.1s}
+    .tl-item:nth-child(2){animation-delay:.2s}
+    .tl-item:nth-child(3){animation-delay:.3s}
+    .tl-item:nth-child(4){animation-delay:.4s}
+    .tl-item:nth-child(5){animation-delay:.5s}
+    @keyframes fadeInLeft { to{opacity:1;transform:translateX(0);} }
+
+    .tl-dot {
+      position: absolute; left: -33px; top: 8px;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: var(--white); border: 2.5px solid var(--green);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .tl-dot::after {
+      content: ''; width: 6px; height: 6px;
+      border-radius: 50%; background: var(--green);
+    }
+    .tl-num {
+      font-family: 'DM Mono', monospace; font-size: .72rem;
+      color: var(--green-dim); font-weight: 500; margin-bottom: 6px;
+    }
+    .tl-title {
+      font-family: 'Syne', sans-serif; font-weight: 700;
+      font-size: 1rem; color: var(--black); margin-bottom: 6px;
+    }
+    .tl-desc { font-size: .88rem; color: var(--gray-600); line-height: 1.6; }
+
+    /* ─── SOURCE CODE ─── */
+    #code { background: var(--gray-800); }
+    #code .section-label { color: var(--green); }
+    #code h2 { color: var(--white); }
+    #code .sub { color: var(--gray-400); }
+
+    .code-wrapper {
+      margin-top: 48px; background: #141f1a;
+      border-radius: var(--radius); overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 24px 64px rgba(0,0,0,0.4);
+    }
+    .code-topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 20px; background: #1d2e27;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .code-dots { display: flex; gap: 8px; }
+    .code-dots span { width: 12px; height: 12px; border-radius: 50%; }
+    .code-dots span:nth-child(1){ background: #ff5f57; }
+    .code-dots span:nth-child(2){ background: #febc2e; }
+    .code-dots span:nth-child(3){ background: #28c840; }
+    .code-filename {
+      font-family: 'DM Mono', monospace; font-size: .78rem;
+      color: rgba(255,255,255,0.4);
+    }
+    .code-copy {
+      background: rgba(0,194,122,0.15); color: var(--green);
+      border: 1px solid rgba(0,194,122,0.3); border-radius: 8px;
+      font-family: 'DM Mono', monospace; font-size: .75rem; font-weight: 500;
+      padding: 6px 14px; cursor: pointer; transition: background .2s;
+    }
+    .code-copy:hover { background: rgba(0,194,122,0.25); }
+    pre {
+      padding: 28px; overflow-x: auto; font-family: 'DM Mono', monospace;
+      font-size: .88rem; line-height: 1.7; color: #e2e8e5;
+    }
+    .kw { color: #7dd3fc; } /* keyword */
+    .fn { color: #86efac; } /* function */
+    .num { color: #fde68a; } /* number */
+    .cm { color: #6b7280; font-style: italic; } /* comment */
+    .str { color: #fca5a5; } /* string */
+
+    .code-btns { display: flex; gap: 14px; margin-top: 24px; }
+    .btn-outline-light {
+      border: 1.5px solid rgba(255,255,255,0.2); color: rgba(255,255,255,0.8);
+      padding: 12px 24px; border-radius: 999px;
+      font-size: .88rem; font-weight: 600; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 8px;
+      transition: border-color .2s, background .2s;
+    }
+    .btn-outline-light:hover { border-color: var(--green); background: rgba(0,194,122,0.08); color: var(--green); }
+
+    /* ─── FOOTER ─── */
+    footer {
+      background: var(--black); color: rgba(255,255,255,0.5);
+      padding: 40px 5%; text-align: center;
+    }
+    footer .footer-logo {
+      font-family: 'Syne', sans-serif; font-weight: 800;
+      font-size: 1.1rem; color: var(--white); margin-bottom: 12px;
+    }
+    footer p { font-size: .85rem; line-height: 1.7; }
+    footer a { color: var(--green); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+    .footer-divider { border: none; border-top: 1px solid rgba(255,255,255,0.08); margin: 24px 0; }
+
+    /* ─── FADE IN ON SCROLL ─── */
+    .reveal { opacity: 0; transform: translateY(24px); transition: opacity .6s, transform .6s; }
+    .reveal.visible { opacity: 1; transform: none; }
+
+    /* ─── RESPONSIVE ─── */
+    @media(max-width: 768px){
+      .nav-links { display: none; }
+      .hero-inner { grid-template-columns: 1fr; }
+      .hero-visual { display: none; }
+      .about-grid { grid-template-columns: 1fr; }
+      .comp-grid { grid-template-columns: 1fr; }
+      .rangkaian-inner { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav id="navbar">
+  <a href="#" class="nav-logo">
+    <span class="dot">
+      <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+    </span>
+    CCTVAntiMaling
+  </a>
+  <ul class="nav-links">
+    <li><a href="#tentang">Tentang</a></li>
+    <li><a href="#komponen">Komponen</a></li>
+    <li><a href="#rangkaian">Rangkaian</a></li>
+    <li><a href="#carakerja">Cara Kerja</a></li>
+    <li><a href="#code">Source Code</a></li>
+    <li><a href="#processing">Processing</a></li>
+  </ul>
+  <a href="#code" class="nav-cta">Lihat Code</a>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-inner">
+    <div class="hero-text">
+      <div class="hero-tag">
+        <span class="pulse"></span>
+        Arduino Project · SMK
+      </div>
+      <h1>CCTV Anti<br/><span>Maling</span> System</h1>
+      <p class="hero-desc">
+        Sistem CCTV anti maling otomatis berbasis Arduino Uno menggunakan sensor ultrasonik HC-SR04 dan buzzer. Mendeteksi objek mencurigakan dalam jarak tertentu secara real-time.
+      </p>
+      <div class="hero-btns">
+        <a href="#rangkaian" class="btn-primary">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+          Lihat Rangkaian
+        </a>
+        <a href="#code" class="btn-secondary">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          Download Code
+        </a>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="hero-card">
+        <div class="status-badge">
+          <span class="pulse"></span> Active
+        </div>
+        <div style="width:100%; height:200px; background:var(--gray-100); border-radius:12px; overflow:hidden; border: 2px dashed var(--gray-200);">
+          <img
+            src="arduino.jpg"
+            alt="Foto Alat CCTV Anti Maling"
+            id="gambar-hero"
+            style="width:100%; height:100%; object-fit:cover; border-radius:10px; display:block;"
+          />
+        </div>
+        <!-- ================================================ -->
+        <div class="hero-stats">
+          <div class="stat"><div class="num">40cm</div><div class="lbl">Jarak Deteksi</div></div>
+          <div class="stat"><div class="num">1kHz</div><div class="lbl">Frekuensi Buzzer</div></div>
+          <div class="stat"><div class="num">5V</div><div class="lbl">Tegangan</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TENTANG -->
+<section id="tentang">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">Tentang Project</div>
+      <h2>Apa itu CCTV Anti Maling?</h2>
+      <p class="sub">Project Arduino sederhana namun fungsional untuk mendeteksi keberadaan orang mencurigakan secara otomatis dan membunyikan alarm.</p>
+    </div>
+    <div class="about-grid">
+      <div class="about-card reveal">
+        <div class="about-icon">
+          <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        </div>
+        <h3>Fungsi Utama</h3>
+        <p>Mendeteksi orang atau objek mencurigakan dalam jarak tertentu dan membunyikan alarm secara otomatis sebagai sistem keamanan anti maling.</p>
+      </div>
+      <div class="about-card reveal">
+        <div class="about-icon">
+          <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </div>
+        <h3>Teknologi</h3>
+        <p>Menggunakan Arduino Uno sebagai mikrokontroler utama dengan sensor ultrasonik HC-SR04 untuk pengukuran jarak presisi.</p>
+      </div>
+      <div class="about-card reveal">
+        <div class="about-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <h3>Tujuan</h3>
+        <p>Memberikan solusi keamanan anti maling yang sederhana dan terjangkau untuk rumah atau ruangan sebagai proyek tugas akhir SMK.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- KOMPONEN -->
+<section id="komponen">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">Bahan & Komponen</div>
+      <h2>Komponen yang Digunakan</h2>
+      <p class="sub">Semua komponen mudah didapat dan terjangkau di toko elektronik.</p>
+    </div>
+    <div class="comp-grid reveal">
+      <div class="comp-card">
+        <div class="comp-icon-wrap">🎛️</div>
+        <div>
+          <h4>Arduino Uno R3</h4>
+          <p>Mikrokontroler utama berbasis ATmega328P. Pusat kendali seluruh sistem alarm.</p>
+        </div>
+        <span class="comp-badge">Utama</span>
+      </div>
+      <div class="comp-card">
+        <div class="comp-icon-wrap">📡</div>
+        <div>
+          <h4>HC-SR04</h4>
+          <p>Sensor ultrasonik untuk mengukur jarak objek. Range deteksi 2cm – 400cm.</p>
+        </div>
+        <span class="comp-badge">Sensor</span>
+      </div>
+      <div class="comp-card">
+        <div class="comp-icon-wrap">🔔</div>
+        <div>
+          <h4>Buzzer Aktif</h4>
+          <p>Menghasilkan bunyi alarm ketika objek terdeteksi dalam jarak yang ditentukan.</p>
+        </div>
+        <span class="comp-badge">Output</span>
+      </div>
+      <div class="comp-card">
+        <div class="comp-icon-wrap">🔌</div>
+        <div>
+          <h4>Kabel Jumper</h4>
+          <p>Kabel male-to-male dan male-to-female untuk menghubungkan semua komponen.</p>
+        </div>
+        <span class="comp-badge">Kabel</span>
+      </div>
+      <div class="comp-card">
+        <div class="comp-icon-wrap">🧩</div>
+        <div>
+          <h4>Breadboard</h4>
+          <p>Papan prototyping tanpa solder untuk merangkai dan menguji rangkaian.</p>
+        </div>
+        <span class="comp-badge">Prototyping</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RANGKAIAN -->
+<section id="rangkaian">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">Diagram Rangkaian</div>
+      <h2>Skema Koneksi Pin</h2>
+      <p class="sub">Hubungkan setiap komponen sesuai diagram dan tabel pin di bawah ini.</p>
+    </div>
+    <div class="rangkaian-inner reveal">
+      <div class="circuit-diagram" style="min-height:280px; flex-direction:column; gap:16px;">
+        <img
+          src="arduino.jpg"
+          alt="Gambar Rangkaian CCTV Anti Maling"
+          id="gambar-rangkaian"
+          style="width:100%; height:100%; object-fit:contain; border-radius:10px; display:block;"
+        />
+      </div>
+      <!-- ======================================================== -->
+      <div>
+        <p class="pin-table-header">Tabel Koneksi Pin</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Komponen</th>
+              <th>Pin Komponen</th>
+              <th>Pin Arduino</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>HC-SR04</td><td>VCC</td><td><code>5V</code></td></tr>
+            <tr><td>HC-SR04</td><td>GND</td><td><code>GND</code></td></tr>
+            <tr><td>HC-SR04</td><td>Trig</td><td><code>D9</code></td></tr>
+            <tr><td>HC-SR04</td><td>Echo</td><td><code>D10</code></td></tr>
+            <tr><td>Buzzer (+)</td><td>Positive</td><td><code>D8</code></td></tr>
+            <tr><td>Buzzer (–)</td><td>Negative</td><td><code>GND</code></td></tr>
+
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CARA KERJA -->
+<section id="carakerja">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">Alur Sistem</div>
+      <h2>Cara Kerja Sistem</h2>
+      <p class="sub">Sistem bekerja secara real-time mengikuti alur berikut.</p>
+    </div>
+    <div class="timeline">
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-num">LANGKAH 01</div>
+        <div class="tl-title">🔌 Sistem Menyala</div>
+        <div class="tl-desc">Arduino menerima daya dari USB atau adaptor 9V. Semua pin diinisialisasi sesuai program setup().</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-num">LANGKAH 02</div>
+        <div class="tl-title">📡 Sensor Memancarkan Gelombang</div>
+        <div class="tl-desc">Pin Trig (D9) mengirim sinyal HIGH selama 10µs, memicu HC-SR04 memancarkan gelombang ultrasonik 40kHz.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-num">LANGKAH 03</div>
+        <div class="tl-title">📥 Menerima Pantulan</div>
+        <div class="tl-desc">Gelombang memantul dari objek dan diterima kembali oleh sensor. Pin Echo (D10) mengukur durasi sinyal HIGH.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-num">LANGKAH 04</div>
+        <div class="tl-title">🧮 Arduino Menghitung Jarak</div>
+        <div class="tl-desc">Arduino menghitung jarak dengan rumus: <strong>jarak = (durasi × 0.034) / 2</strong> dalam satuan sentimeter.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-num">LANGKAH 05</div>
+        <div class="tl-title">🔔 Alarm Aktif</div>
+        <div class="tl-desc">Jika jarak &lt; 10cm, buzzer berbunyi sebagai peringatan alarm. Proses ini berulang setiap 500ms secara terus-menerus.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SOURCE CODE -->
+<section id="code">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">Source Code</div>
+      <h2>Kode Program Arduino</h2>
+      <p class="sub">Ditulis dalam bahasa C++ menggunakan Arduino IDE. Sederhana dan mudah dipahami.</p>
+    </div>
+    <div class="code-wrapper reveal">
+      <div class="code-topbar">
+        <div class="code-dots"><span></span><span></span><span></span></div>
+        <span class="code-filename">cctv_anti_maling.ino</span>
+        <button class="code-copy" onclick="copyCode()">⎘ Copy</button>
+      </div>
+      <!-- ============================================================ -->
+      <!-- 💻 GANTI BAGIAN INI DENGAN KODE ARDUINO KAMU YANG BENAR     -->
+      <!-- Hapus komentar placeholder di bawah, lalu paste kode kamu   -->
+      <!-- Gunakan span class untuk warna: kw, fn, num, cm, str        -->
+      <!-- ============================================================ -->
+      <pre id="codeBlock"><span class="cm">// Includes the Servo library</span>
+<span class="kw">#include</span> <span class="str">&lt;Servo.h&gt;</span>
+
+<span class="cm">// Defines Trig and Echo pins of the Ultrasonic Sensor</span>
+<span class="kw">const int</span> trigPin = <span class="num">10</span>;
+<span class="kw">const int</span> echoPin = <span class="num">11</span>;
+
+<span class="cm">// Variables for the duration and the distance</span>
+<span class="kw">long</span> duration;
+<span class="kw">int</span> distance;
+
+Servo myServo; <span class="cm">// Creates a servo object for controlling the servo motor</span>
+
+<span class="kw">void</span> <span class="fn">setup</span>() {
+  pinMode(trigPin, OUTPUT); <span class="cm">// Sets the trigPin as an Output</span>
+  pinMode(echoPin, INPUT);  <span class="cm">// Sets the echoPin as an Input</span>
+  Serial.begin(<span class="num">9600</span>);
+  myServo.attach(<span class="num">12</span>); <span class="cm">// Defines on which pin is the servo motor attached</span>
+}
+
+<span class="kw">void</span> <span class="fn">loop</span>() {
+  <span class="cm">// Rotates the servo motor from 15 to 165 degrees</span>
+  <span class="kw">for</span>(<span class="kw">int</span> i=<span class="num">15</span>; i&lt;=<span class="num">165</span>; i++){
+    myServo.write(i);
+    delay(<span class="num">30</span>);
+    distance = <span class="fn">calculateDistance</span>();
+    Serial.print(i);
+    Serial.print(<span class="str">","</span>);
+    Serial.print(distance);
+    Serial.print(<span class="str">"."</span>);
+  }
+  <span class="cm">// Repeats the previous lines from 165 to 15 degrees</span>
+  <span class="kw">for</span>(<span class="kw">int</span> i=<span class="num">165</span>; i&gt;<span class="num">15</span>; i--){
+    myServo.write(i);
+    delay(<span class="num">30</span>);
+    distance = <span class="fn">calculateDistance</span>();
+    Serial.print(i);
+    Serial.print(<span class="str">","</span>);
+    Serial.print(distance);
+    Serial.print(<span class="str">"."</span>);
+  }
+}
+
+<span class="cm">// Function for calculating the distance measured by the Ultrasonic sensor</span>
+<span class="kw">int</span> <span class="fn">calculateDistance</span>(){
+  digitalWrite(trigPin, LOW);
+  delayMicroseconds(<span class="num">2</span>);
+  digitalWrite(trigPin, HIGH);
+  delayMicroseconds(<span class="num">10</span>);
+  digitalWrite(trigPin, LOW);
+  duration = pulseIn(echoPin, HIGH);
+  distance = duration * <span class="num">0.034</span> / <span class="num">2</span>;
+  <span class="kw">return</span> distance;
+}</pre>
+      <!-- ============================================================ -->
+    </div>
+    <div class="code-btns reveal">
+      <a href="#" class="btn-primary" onclick="copyCode(); return false;">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        Download .ino
+      </a>
+      <a href="#" class="btn-outline-light">
+        <svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12c0 4.42 2.87 8.17 6.84 9.49.5.09.68-.22.68-.48v-1.69c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.52 2.34 1.08 2.91.83.09-.65.35-1.08.63-1.33-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.10-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02A9.56 9.56 0 0112 6.8c.85.004 1.71.11 2.51.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0022 12c0-5.52-4.48-10-10-10z"/></svg>
+        View on GitHub
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- PROCESSING CODE -->
+<section id="processing" style="background: #0f1a14;">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">Processing IDE</div>
+      <h2 style="color:#fff;">Kode Visualisasi Radar</h2>
+      <p class="sub" style="color:var(--gray-400);">Ditulis menggunakan Processing IDE untuk menampilkan visualisasi radar di layar komputer secara real-time.</p>
+    </div>
+    <div class="code-wrapper reveal" style="margin-top:48px;">
+      <div class="code-topbar">
+        <div class="code-dots"><span></span><span></span><span></span></div>
+        <span class="code-filename">radar_visualizer.pde</span>
+        <button class="code-copy" onclick="copyProcessingCode()">⎘ Copy</button>
+      </div>
+      <pre id="codeBlock2"><span class="cm">// imports library for serial communication</span>
+<span class="kw">import</span> processing.serial.*;
+<span class="kw">import</span> java.awt.event.KeyEvent;
+<span class="kw">import</span> java.io.IOException;
+
+Serial myPort;
+String angle=<span class="str">""</span>, distance=<span class="str">""</span>, data=<span class="str">""</span>, noObject;
+<span class="kw">float</span> pixsDistance;
+<span class="kw">int</span> iAngle, iDistance, index1=<span class="num">0</span>, index2=<span class="num">0</span>;
+PFont orcFont;
+
+<span class="kw">void</span> <span class="fn">setup</span>() {
+  size(<span class="num">1200</span>, <span class="num">700</span>); <span class="cm">// ***CHANGE THIS TO YOUR SCREEN RESOLUTION***</span>
+  smooth();
+  myPort = <span class="kw">new</span> Serial(<span class="kw">this</span>, <span class="str">"COM5"</span>, <span class="num">9600</span>); <span class="cm">// starts the serial communication</span>
+  myPort.bufferUntil(<span class="str">'.'</span>);
+}
+
+<span class="kw">void</span> <span class="fn">draw</span>() {
+  fill(<span class="num">98</span>, <span class="num">245</span>, <span class="num">31</span>);
+  noStroke();
+  fill(<span class="num">0</span>, <span class="num">4</span>);
+  rect(<span class="num">0</span>, <span class="num">0</span>, width, height-height*<span class="num">0.065</span>);
+  fill(<span class="num">98</span>, <span class="num">245</span>, <span class="num">31</span>);
+  <span class="fn">drawRadar</span>();
+  <span class="fn">drawLine</span>();
+  <span class="fn">drawObject</span>();
+  <span class="fn">drawText</span>();
+}
+
+<span class="kw">void</span> <span class="fn">serialEvent</span>(Serial myPort) {
+  data = myPort.readStringUntil(<span class="str">'.'</span>);
+  data = data.substring(<span class="num">0</span>, data.length()-<span class="num">1</span>);
+  index1 = data.indexOf(<span class="str">","</span>);
+  angle    = data.substring(<span class="num">0</span>, index1);
+  distance = data.substring(index1+<span class="num">1</span>, data.length());
+  iAngle   = int(angle);
+  iDistance = int(distance);
+}
+
+<span class="kw">void</span> <span class="fn">drawRadar</span>() {
+  pushMatrix();
+  translate(width/<span class="num">2</span>, height-height*<span class="num">0.074</span>);
+  noFill();
+  strokeWeight(<span class="num">2</span>);
+  stroke(<span class="num">98</span>, <span class="num">245</span>, <span class="num">31</span>);
+  arc(<span class="num">0</span>,<span class="num">0</span>,(width-width*<span class="num">0.0625</span>),(width-width*<span class="num">0.0625</span>),PI,TWO_PI);
+  arc(<span class="num">0</span>,<span class="num">0</span>,(width-width*<span class="num">0.27</span>),(width-width*<span class="num">0.27</span>),PI,TWO_PI);
+  arc(<span class="num">0</span>,<span class="num">0</span>,(width-width*<span class="num">0.479</span>),(width-width*<span class="num">0.479</span>),PI,TWO_PI);
+  arc(<span class="num">0</span>,<span class="num">0</span>,(width-width*<span class="num">0.687</span>),(width-width*<span class="num">0.687</span>),PI,TWO_PI);
+  line(-width/<span class="num">2</span>,<span class="num">0</span>,width/<span class="num">2</span>,<span class="num">0</span>);
+  line(<span class="num">0</span>,<span class="num">0</span>,(-width/<span class="num">2</span>)*cos(radians(<span class="num">30</span>)),(-width/<span class="num">2</span>)*sin(radians(<span class="num">30</span>)));
+  line(<span class="num">0</span>,<span class="num">0</span>,(-width/<span class="num">2</span>)*cos(radians(<span class="num">60</span>)),(-width/<span class="num">2</span>)*sin(radians(<span class="num">60</span>)));
+  line(<span class="num">0</span>,<span class="num">0</span>,(-width/<span class="num">2</span>)*cos(radians(<span class="num">90</span>)),(-width/<span class="num">2</span>)*sin(radians(<span class="num">90</span>)));
+  line(<span class="num">0</span>,<span class="num">0</span>,(-width/<span class="num">2</span>)*cos(radians(<span class="num">120</span>)),(-width/<span class="num">2</span>)*sin(radians(<span class="num">120</span>)));
+  line(<span class="num">0</span>,<span class="num">0</span>,(-width/<span class="num">2</span>)*cos(radians(<span class="num">150</span>)),(-width/<span class="num">2</span>)*sin(radians(<span class="num">150</span>)));
+  popMatrix();
+}
+
+<span class="kw">void</span> <span class="fn">drawObject</span>() {
+  pushMatrix();
+  translate(width/<span class="num">2</span>, height-height*<span class="num">0.074</span>);
+  strokeWeight(<span class="num">9</span>);
+  stroke(<span class="num">255</span>, <span class="num">10</span>, <span class="num">10</span>); <span class="cm">// red color</span>
+  pixsDistance = iDistance*((height-height*<span class="num">0.1666</span>)*<span class="num">0.025</span>);
+  <span class="kw">if</span>(iDistance &lt; <span class="num">40</span>){
+    line(pixsDistance*cos(radians(iAngle)), -pixsDistance*sin(radians(iAngle)),
+         (width-width*<span class="num">0.505</span>)*cos(radians(iAngle)), -(width-width*<span class="num">0.505</span>)*sin(radians(iAngle)));
+  }
+  popMatrix();
+}
+
+<span class="kw">void</span> <span class="fn">drawLine</span>() {
+  pushMatrix();
+  strokeWeight(<span class="num">9</span>);
+  stroke(<span class="num">30</span>, <span class="num">250</span>, <span class="num">60</span>);
+  translate(width/<span class="num">2</span>, height-height*<span class="num">0.074</span>);
+  line(<span class="num">0</span>, <span class="num">0</span>, (height-height*<span class="num">0.12</span>)*cos(radians(iAngle)), -(height-height*<span class="num">0.12</span>)*sin(radians(iAngle)));
+  popMatrix();
+}
+
+<span class="kw">void</span> <span class="fn">drawText</span>() {
+  pushMatrix();
+  noObject = (iDistance &gt; <span class="num">40</span>) ? <span class="str">"Out of Range"</span> : <span class="str">"In Range"</span>;
+  fill(<span class="num">0</span>); noStroke();
+  rect(<span class="num">0</span>, height-height*<span class="num">0.0648</span>, width, height);
+  fill(<span class="num">98</span>, <span class="num">245</span>, <span class="num">31</span>);
+  textSize(<span class="num">25</span>);
+  text(<span class="str">"10cm"</span>, width-width*<span class="num">0.3854</span>, height-height*<span class="num">0.0833</span>);
+  text(<span class="str">"20cm"</span>, width-width*<span class="num">0.281</span>,  height-height*<span class="num">0.0833</span>);
+  text(<span class="str">"30cm"</span>, width-width*<span class="num">0.177</span>,  height-height*<span class="num">0.0833</span>);
+  text(<span class="str">"40cm"</span>, width-width*<span class="num">0.0729</span>, height-height*<span class="num">0.0833</span>);
+  textSize(<span class="num">40</span>);
+  text(<span class="str">"Angle: "</span> + iAngle + <span class="str">" °"</span>,    width-width*<span class="num">0.48</span>,  height-height*<span class="num">0.0277</span>);
+  text(<span class="str">"Distance: "</span> + iDistance + <span class="str">" cm"</span>, width-width*<span class="num">0.26</span>,  height-height*<span class="num">0.0277</span>);
+  popMatrix();
+}</pre>
+    </div>
+    <div class="code-btns reveal" style="margin-top:24px;">
+      <a href="#" class="btn-primary" onclick="copyProcessingCode(); return false;">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        Download .pde
+      </a>
+      <a href="#" class="btn-outline-light">
+        <svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12c0 4.42 2.87 8.17 6.84 9.49.5.09.68-.22.68-.48v-1.69c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.52 2.34 1.08 2.91.83.09-.65.35-1.08.63-1.33-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.10-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02A9.56 9.56 0 0112 6.8c.85.004 1.71.11 2.51.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0022 12c0-5.52-4.48-10-10-10z"/></svg>
+        View on GitHub
+      </a>
+    </div>
+  </div>
+<footer>
+  <div class="footer-logo">⚡ CCTVAntiMaling</div>
+  <hr class="footer-divider"/>
+  <p>
+    Dibuat oleh <strong style="color:#fff">Kelompok 2</strong> &nbsp;·&nbsp;
+    Jurusan Rekayasa Perangkat Lunak &nbsp;·&nbsp; 2026<br/>
+    <a href="#">SMK Muhammadiyah 1 Yogyakarta</a> &nbsp;·&nbsp;
+    <a href="#">GitHub Repository</a>
+  </p>
+  <p style="margin-top:16px;font-size:.78rem;color:rgba(255,255,255,0.25)">
+    Project ini dibuat untuk keperluan tugas akhir &amp; portofolio. Dibuat dengan ❤️ menggunakan Arduino IDE.
+  </p>
+</footer>
+
+<script>
+  // Navbar scroll effect
+  window.addEventListener('scroll', () => {
+    document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 20);
+  });
+
+  // Reveal on scroll
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.12 });
+  reveals.forEach(r => observer.observe(r));
+
+  // Copy code - Arduino
+  function copyCode(){
+    const code = document.getElementById('codeBlock').innerText;
+    navigator.clipboard.writeText(code).then(() => {
+      const btn = document.querySelectorAll('.code-copy')[0];
+      btn.textContent = '✓ Copied!';
+      setTimeout(() => btn.textContent = '⎘ Copy', 2000);
+    });
+  }
+
+  // Copy code - Processing
+  function copyProcessingCode(){
+    const code = document.getElementById('codeBlock2').innerText;
+    navigator.clipboard.writeText(code).then(() => {
+      const btn = document.querySelectorAll('.code-copy')[1];
+      btn.textContent = '✓ Copied!';
+      setTimeout(() => btn.textContent = '⎘ Copy', 2000);
+    });
+  }
+</script>
+</body>
+</html>
